@@ -78,6 +78,11 @@ class LCAppModel: ObservableObject, Hashable {
             appInfo.hideLiveContainer = uiHideLiveContainer
         }
     }
+    @Published var uiAllowBackgroundRunning : Bool {
+        didSet {
+            appInfo.allowBackgroundRunning = uiAllowBackgroundRunning
+        }
+    }
     @Published var uiTweakLoaderInjectFailed : Bool
     @Published var uiDontInjectTweakLoader : Bool {
         didSet {
@@ -195,6 +200,7 @@ class LCAppModel: ObservableObject, Hashable {
         self.uiFixLocalNotification = appInfo.fixLocalNotification
         self.uiFixBackgroundTaskIdentifiers = appInfo.fixBackgroundTaskIdentifiers
         self.uiHideLiveContainer = appInfo.hideLiveContainer
+        self.uiAllowBackgroundRunning = appInfo.allowBackgroundRunning
         self.uiDontInjectTweakLoader = appInfo.dontInjectTweakLoader
         self.uiTweakLoaderInjectFailed = appInfo.info()["LCTweakLoaderCantInject"] as? Bool ?? false
         self.uiDontLoadTweakLoader = appInfo.dontLoadTweakLoader
@@ -568,6 +574,7 @@ class LCAppModel: ObservableObject, Hashable {
         toAppInfo.orientationLock = fromApp.appInfo.orientationLock
         toAppInfo.dontInjectTweakLoader = fromApp.appInfo.dontInjectTweakLoader
         toAppInfo.hideLiveContainer = fromApp.appInfo.hideLiveContainer
+        toAppInfo.allowBackgroundRunning = fromApp.appInfo.allowBackgroundRunning
         toAppInfo.dontLoadTweakLoader = fromApp.appInfo.dontLoadTweakLoader
         toAppInfo.doUseLCBundleId = fromApp.appInfo.doUseLCBundleId
         toAppInfo.fixFilePickerNew = fromApp.appInfo.fixFilePickerNew

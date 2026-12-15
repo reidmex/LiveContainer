@@ -239,19 +239,64 @@ void initDead10ccFix(void) {
 //
 // A normally backgrounded iOS process gets suspended within seconds, and a suspended process
 // never runs timers. So this timer can only fire while the process is *still running* long after
-// it went to the background, which is exactly the "battery drained overnight" situation.
-// During the daytime it just re-arms itself, so background music / navigation keep working;
-// at night it terminates the process.
+// it went to the background, i.e. something (LiveContainer's silent-audio / location keep-alive,
+// SideStore, a guest app...) is holding it awake: the "battery drained overnight" situation.
 //
-// Tune the three constants below. Set kLCWatchdogEnabled to 0 to turn it off.
+// We do not try to work out *what* is burning power. We only ask whether there is a good reason
+// to keep the process alive: a guest that is really playing audio publishes Now Playing info,
+// whereas a pure keep-alive (silent audio / location) does not. If there has been no real
+// playback for kLCWatchdogIdleChecksBeforeExit consecutive checks, the process exits silently.
+// Apps that must stay alive without Now Playing info (navigation, white noise, ...) can be
+// exempted with the per-app "Allow Running in Background" switch.
+//
+// Set kLCWatchdogEnabled to 0 to turn the whole thing off.
 #define kLCWatchdogEnabled 1
-static const NSTimeInterval kLCWatchdogIntervalSeconds = 30 * 60; // how long in background before each check
-static const NSInteger kLCWatchdogNightStartHour = 0;             // night window start (local time, inclusive)
-static const NSInteger kLCWatchdogNightEndHour = 7;               // night window end (local time, exclusive)
+static const NSTimeInterval kLCWatchdogIntervalSeconds = 30 * 60; // time between checks while in background
+static const NSInteger kLCWatchdogIdleChecksBeforeExit = 2;       // consecutive checks without real playback before exiting
+
+// Whether the guest is genuinely playing media, judged by Now Playing info (set by the player app itself).
+// MediaPlayer is loaded lazily so the process does not need to link it. Must be called on the main thread.
+static BOOL LCGuestIsPlayingMedia(void) {
+    @try {
+        Class centerClass = NSClassFromString(@"MPNowPlayingInfoCenter");
+        if (!centerClass) {
+            dlopen("/System/Library/Frameworks/MediaPlayer.framework/MediaPlayer", RTLD_LAZY);
+            centerClass = NSClassFromString(@"MPNowPlayingInfoCenter");
+        }
+        SEL defaultCenterSel = NSSelectorFromString(@"defaultCenter");
+        if (!centerClass || ![centerClass respondsToSelector:defaultCenterSel]) return NO;
+
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+        id center = [centerClass performSelector:defaultCenterSel];
+#pragma clang diagnostic pop
+        if (!center) return NO;
+
+        // MPNowPlayingPlaybackStatePlaying == 1
+        id state = [center valueForKey:@"playbackState"];
+        if ([state isKindOfClass:NSNumber.class] && [state integerValue] == 1) return YES;
+
+        // Apps that only fill nowPlayingInfo: playback rate > 0 means playing.
+        NSDictionary *info = [center valueForKey:@"nowPlayingInfo"];
+        if ([info isKindOfClass:NSDictionary.class]) {
+            id rate = info[@"MPNowPlayingInfoPropertyPlaybackRate"];
+            if ([rate isKindOfClass:NSNumber.class] && [rate doubleValue] > 0) return YES;
+        }
+    } @catch (NSException *e) {
+        // Be conservative: if we cannot tell, do not kill anything.
+        return YES;
+    }
+    return NO;
+}
+
+static BOOL LCGuestAllowsBackgroundRunning(void) {
+    return [NSUserDefaults.guestAppInfo[@"allowBackgroundRunning"] boolValue];
+}
 
 @interface LCBackgroundWatchdog : NSObject
 @property(nonatomic) BOOL inBackground;
 @property(nonatomic) NSUInteger generation;
+@property(nonatomic) NSInteger idleChecks;
 @end
 
 @implementation LCBackgroundWatchdog
@@ -259,11 +304,13 @@ static const NSInteger kLCWatchdogNightEndHour = 7;               // night windo
 - (void)handleEnterBackground:(NSNotification *)notification {
     if (self.inBackground) return;
     self.inBackground = YES;
+    self.idleChecks = 0;
     [self armWithGeneration:++self.generation];
 }
 
 - (void)handleEnterForeground:(NSNotification *)notification {
     self.inBackground = NO;
+    self.idleChecks = 0;
     self.generation++; // invalidates any pending check
 }
 
@@ -276,12 +323,13 @@ static const NSInteger kLCWatchdogNightEndHour = 7;               // night windo
 - (void)checkWithGeneration:(NSUInteger)generation {
     if (!self.inBackground || generation != self.generation) return;
 
-    NSInteger hour = [[NSCalendar currentCalendar] component:NSCalendarUnitHour fromDate:[NSDate date]];
-    if (hour >= kLCWatchdogNightStartHour && hour < kLCWatchdogNightEndHour) {
-        NSLog(@"[LC] background watchdog: still running in background at night, exiting to save battery");
+    if (LCGuestAllowsBackgroundRunning() || LCGuestIsPlayingMedia()) {
+        // Someone has a legitimate reason to be running in the background: start counting again.
+        self.idleChecks = 0;
+    } else if (++self.idleChecks >= kLCWatchdogIdleChecksBeforeExit) {
+        NSLog(@"[LC] background watchdog: kept alive in background without media playback, exiting to save battery");
         exit(0);
     }
-    // Daytime: leave it alone, check again later if we are still alive in the background.
     [self armWithGeneration:generation];
 }
 

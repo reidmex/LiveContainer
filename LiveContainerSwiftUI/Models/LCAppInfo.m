@@ -566,6 +566,18 @@
     [self save];
 }
 
+- (bool)allowBackgroundRunning {
+    if(_info[@"allowBackgroundRunning"] != nil) {
+        return [_info[@"allowBackgroundRunning"] boolValue];
+    } else {
+        return NO;
+    }
+}
+- (void)setAllowBackgroundRunning:(bool)allowBackgroundRunning {
+    _info[@"allowBackgroundRunning"] = [NSNumber numberWithBool:allowBackgroundRunning];
+    [self save];
+}
+
 - (bool)dontInjectTweakLoader {
     if(_info[@"dontInjectTweakLoader"] != nil) {
         return [_info[@"dontInjectTweakLoader"] boolValue];

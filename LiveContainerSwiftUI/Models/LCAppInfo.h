@@ -30,6 +30,7 @@ typedef NS_ENUM(NSInteger, MultitaskSpecified){
 @property bool isHidden;
 @property bool doSymlinkInbox;
 @property bool hideLiveContainer;
+@property bool allowBackgroundRunning;
 @property bool dontLoadTweakLoader;
 @property bool dontInjectTweakLoader;
 @property LCOrientationLock orientationLock;

@@ -353,6 +353,14 @@ struct LCAppSettingsView: View {
                 Text("lc.appSettings.hideLiveContainerDesc".loc)
             }
             
+            Section {
+                Toggle(isOn: $model.uiAllowBackgroundRunning) {
+                    Text("lc.appSettings.allowBackgroundRunning".loc)
+                }
+            } footer: {
+                Text("lc.appSettings.allowBackgroundRunningDesc".loc)
+            }
+            
             if #available(iOS 16.0, *) {
                 Section {
                     Toggle(isOn: $model.uiClassicMode) {

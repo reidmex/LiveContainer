@@ -7654,6 +7654,52 @@
         }
       }
     },
+    "lc.appSettings.allowBackgroundRunning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Running in Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许后台持续运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許背景持續執行"
+          }
+        }
+      }
+    },
+    "lc.appSettings.allowBackgroundRunningDesc" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By default LiveContainer quits itself if it is still alive in the background after an hour without audio playback, to prevent overnight battery drain. Enable this for apps that must keep running in the background without showing a Now Playing item (e.g. navigation, white noise)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认情况下，LiveContainer 在后台没有音频播放的状态下仍存活超过一小时会自动退出，以避免整晚耗电。对于需要在后台持续运行、但不会显示“正在播放”的 App（如导航、白噪音），请开启此项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設情況下，LiveContainer 在背景沒有音訊播放的狀態下仍存活超過一小時會自動退出，以避免整晚耗電。對於需要在背景持續執行、但不會顯示「正在播放」的 App（如導航、白噪音），請開啟此項。"
+          }
+        }
+      }
+    },
     "lc.appSettings.hideLiveContainer" : {
       "extractionState" : "manual",
       "localizations" : {
