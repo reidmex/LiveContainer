@@ -47,6 +47,8 @@ final class TabBarController: UITabBarController
         
         let sourcesNavigationController = self.viewControllers![Tab.sources.rawValue] as! UINavigationController
         self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
+
+        self.selectedIndex = Tab.myApps.rawValue
     }
     
     override func viewDidAppear(_ animated: Bool)
